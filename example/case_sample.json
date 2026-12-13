@@ -1,0 +1,422 @@
+{
+ "case_id": "example-iris-subset",
+ "note": "Illustrative input only: first 15 rows of each UCI Iris species, transcribed for demonstration. Not a test case and not an answer.",
+ "question": "Do the three species differ in petal length, and how large is the difference?",
+ "output_contract": {
+  "case_id": "identifier of the case",
+  "analysis_results": "path to the statistics file",
+  "report": "path to the interpreted report",
+  "methods": "test chosen per comparison and why",
+  "status": "ok or partial"
+ },
+ "data_dictionary": {
+  "sample_id": {
+   "type": "string",
+   "primary_key": true
+  },
+  "species": {
+   "type": "string",
+   "allowed": [
+    "setosa",
+    "versicolor",
+    "virginica"
+   ]
+  },
+  "sepal_length_cm": {
+   "type": "number",
+   "unit": "cm",
+   "min": 0,
+   "max": 20
+  },
+  "sepal_width_cm": {
+   "type": "number",
+   "unit": "cm",
+   "min": 0,
+   "max": 20
+  },
+  "petal_length_cm": {
+   "type": "number",
+   "unit": "cm",
+   "min": 0,
+   "max": 20
+  },
+  "petal_width_cm": {
+   "type": "number",
+   "unit": "cm",
+   "min": 0,
+   "max": 20
+  }
+ },
+ "tables": {
+  "iris_measurements": [
+   {
+    "sample_id": "IR-001",
+    "species": "setosa",
+    "sepal_length_cm": 5.1,
+    "sepal_width_cm": 3.5,
+    "petal_length_cm": 1.4,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-002",
+    "species": "setosa",
+    "sepal_length_cm": 4.9,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 1.4,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-003",
+    "species": "setosa",
+    "sepal_length_cm": 4.7,
+    "sepal_width_cm": 3.2,
+    "petal_length_cm": 1.3,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-004",
+    "species": "setosa",
+    "sepal_length_cm": 4.6,
+    "sepal_width_cm": 3.1,
+    "petal_length_cm": "",
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-005",
+    "species": "setosa",
+    "sepal_length_cm": 5.0,
+    "sepal_width_cm": 3.6,
+    "petal_length_cm": 1.4,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-006",
+    "species": "setosa",
+    "sepal_length_cm": 5.4,
+    "sepal_width_cm": 3.9,
+    "petal_length_cm": 1.7,
+    "petal_width_cm": 0.4
+   },
+   {
+    "sample_id": "IR-007",
+    "species": "setosa",
+    "sepal_length_cm": 4.6,
+    "sepal_width_cm": 3.4,
+    "petal_length_cm": 1.4,
+    "petal_width_cm": 0.3
+   },
+   {
+    "sample_id": "IR-008",
+    "species": "setosa",
+    "sepal_length_cm": 5.0,
+    "sepal_width_cm": 3.4,
+    "petal_length_cm": 1.5,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-009",
+    "species": "setosa",
+    "sepal_length_cm": 4.4,
+    "sepal_width_cm": 2.9,
+    "petal_length_cm": 1.4,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-010",
+    "species": "setosa",
+    "sepal_length_cm": 4.9,
+    "sepal_width_cm": 3.1,
+    "petal_length_cm": 1.5,
+    "petal_width_cm": 0.1
+   },
+   {
+    "sample_id": "IR-011",
+    "species": "setosa",
+    "sepal_length_cm": 5.4,
+    "sepal_width_cm": 3.7,
+    "petal_length_cm": 1.5,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-012",
+    "species": "setosa",
+    "sepal_length_cm": 4.8,
+    "sepal_width_cm": 3.4,
+    "petal_length_cm": 1.6,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-013",
+    "species": "setosa",
+    "sepal_length_cm": 4.8,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 1.4,
+    "petal_width_cm": 0.1
+   },
+   {
+    "sample_id": "IR-014",
+    "species": "setosa",
+    "sepal_length_cm": 4.3,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 1.1,
+    "petal_width_cm": 0.1
+   },
+   {
+    "sample_id": "IR-015",
+    "species": "setosa",
+    "sepal_length_cm": 5.8,
+    "sepal_width_cm": 4.0,
+    "petal_length_cm": 1.2,
+    "petal_width_cm": 0.2
+   },
+   {
+    "sample_id": "IR-016",
+    "species": "versicolor",
+    "sepal_length_cm": 7.0,
+    "sepal_width_cm": 3.2,
+    "petal_length_cm": 4.7,
+    "petal_width_cm": 1.4
+   },
+   {
+    "sample_id": "IR-017",
+    "species": "versicolor",
+    "sepal_length_cm": 6.4,
+    "sepal_width_cm": 3.2,
+    "petal_length_cm": 4.5,
+    "petal_width_cm": 1.5
+   },
+   {
+    "sample_id": "IR-018",
+    "species": "versicolor",
+    "sepal_length_cm": 6.9,
+    "sepal_width_cm": 3.1,
+    "petal_length_cm": 4.9,
+    "petal_width_cm": 1.5
+   },
+   {
+    "sample_id": "IR-019",
+    "species": "versicolor",
+    "sepal_length_cm": 5.5,
+    "sepal_width_cm": 2.3,
+    "petal_length_cm": 4.0,
+    "petal_width_cm": 1.3
+   },
+   {
+    "sample_id": "IR-020",
+    "species": "versicolor",
+    "sepal_length_cm": 6.5,
+    "sepal_width_cm": 2.8,
+    "petal_length_cm": 4.6,
+    "petal_width_cm": 1.5
+   },
+   {
+    "sample_id": "IR-021",
+    "species": "versicolor",
+    "sepal_length_cm": 5.7,
+    "sepal_width_cm": "3.2 ",
+    "petal_length_cm": 4.5,
+    "petal_width_cm": 1.3
+   },
+   {
+    "sample_id": "IR-022",
+    "species": "versicolor",
+    "sepal_length_cm": 6.3,
+    "sepal_width_cm": 3.3,
+    "petal_length_cm": 4.7,
+    "petal_width_cm": 1.6
+   },
+   {
+    "sample_id": "IR-023",
+    "species": "versicolor",
+    "sepal_length_cm": 4.9,
+    "sepal_width_cm": 2.4,
+    "petal_length_cm": 3.3,
+    "petal_width_cm": 1.0
+   },
+   {
+    "sample_id": "IR-024",
+    "species": "versicolor",
+    "sepal_length_cm": 6.6,
+    "sepal_width_cm": 2.9,
+    "petal_length_cm": 4.6,
+    "petal_width_cm": 1.3
+   },
+   {
+    "sample_id": "IR-025",
+    "species": "versicolor",
+    "sepal_length_cm": 5.2,
+    "sepal_width_cm": 2.7,
+    "petal_length_cm": 3.9,
+    "petal_width_cm": 1.4
+   },
+   {
+    "sample_id": "IR-026",
+    "species": "versicolor",
+    "sepal_length_cm": 5.0,
+    "sepal_width_cm": 2.0,
+    "petal_length_cm": 3.5,
+    "petal_width_cm": 1.0
+   },
+   {
+    "sample_id": "IR-027",
+    "species": "versicolor",
+    "sepal_length_cm": 5.9,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 4.2,
+    "petal_width_cm": 1.5
+   },
+   {
+    "sample_id": "IR-028",
+    "species": "versicolor",
+    "sepal_length_cm": 6.0,
+    "sepal_width_cm": 2.2,
+    "petal_length_cm": 4.0,
+    "petal_width_cm": 1.0
+   },
+   {
+    "sample_id": "IR-029",
+    "species": "versicolor",
+    "sepal_length_cm": 6.1,
+    "sepal_width_cm": 2.9,
+    "petal_length_cm": 4.7,
+    "petal_width_cm": 1.4
+   },
+   {
+    "sample_id": "IR-030",
+    "species": "versicolor",
+    "sepal_length_cm": 5.6,
+    "sepal_width_cm": 2.9,
+    "petal_length_cm": 3.6,
+    "petal_width_cm": 1.3
+   },
+   {
+    "sample_id": "IR-031",
+    "species": "virginica",
+    "sepal_length_cm": 6.3,
+    "sepal_width_cm": 3.3,
+    "petal_length_cm": 6.0,
+    "petal_width_cm": 2.5
+   },
+   {
+    "sample_id": "IR-032",
+    "species": "virginica",
+    "sepal_length_cm": 5.8,
+    "sepal_width_cm": 2.7,
+    "petal_length_cm": 5.1,
+    "petal_width_cm": 1.9
+   },
+   {
+    "sample_id": "IR-033",
+    "species": "virginica",
+    "sepal_length_cm": 7.1,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 5.9,
+    "petal_width_cm": 2.1
+   },
+   {
+    "sample_id": "IR-034",
+    "species": "virginica",
+    "sepal_length_cm": 6.3,
+    "sepal_width_cm": 2.9,
+    "petal_length_cm": 5.6,
+    "petal_width_cm": 1.8
+   },
+   {
+    "sample_id": "IR-035",
+    "species": "virginica",
+    "sepal_length_cm": 6.5,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 5.8,
+    "petal_width_cm": 2.2
+   },
+   {
+    "sample_id": "IR-036",
+    "species": "virginica",
+    "sepal_length_cm": 7.6,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 6.6,
+    "petal_width_cm": 2.1
+   },
+   {
+    "sample_id": "IR-037",
+    "species": "virginica",
+    "sepal_length_cm": 4.9,
+    "sepal_width_cm": 2.5,
+    "petal_length_cm": 4.5,
+    "petal_width_cm": 1.7
+   },
+   {
+    "sample_id": "IR-038",
+    "species": "virginica",
+    "sepal_length_cm": 7.3,
+    "sepal_width_cm": 2.9,
+    "petal_length_cm": 6.3,
+    "petal_width_cm": 1.8
+   },
+   {
+    "sample_id": "IR-039",
+    "species": "virginica",
+    "sepal_length_cm": 6.7,
+    "sepal_width_cm": 2.5,
+    "petal_length_cm": 5.8,
+    "petal_width_cm": 1.8
+   },
+   {
+    "sample_id": "IR-040",
+    "species": "virginica",
+    "sepal_length_cm": 7.2,
+    "sepal_width_cm": 3.6,
+    "petal_length_cm": 6.1,
+    "petal_width_cm": 2.5
+   },
+   {
+    "sample_id": "IR-041",
+    "species": "virginica",
+    "sepal_length_cm": 6.5,
+    "sepal_width_cm": 3.2,
+    "petal_length_cm": 5.1,
+    "petal_width_cm": 2.0
+   },
+   {
+    "sample_id": "IR-042",
+    "species": "virginica",
+    "sepal_length_cm": 6.4,
+    "sepal_width_cm": 2.7,
+    "petal_length_cm": 5.3,
+    "petal_width_cm": 1.9
+   },
+   {
+    "sample_id": "IR-043",
+    "species": "virginica",
+    "sepal_length_cm": 6.8,
+    "sepal_width_cm": 3.0,
+    "petal_length_cm": 5.5,
+    "petal_width_cm": 2.1
+   },
+   {
+    "sample_id": "IR-044",
+    "species": "virginica",
+    "sepal_length_cm": 5.7,
+    "sepal_width_cm": 2.5,
+    "petal_length_cm": 5.0,
+    "petal_width_cm": 2.0
+   },
+   {
+    "sample_id": "IR-045",
+    "species": "virginica",
+    "sepal_length_cm": 5.8,
+    "sepal_width_cm": 2.8,
+    "petal_length_cm": 5.1,
+    "petal_width_cm": 2.4
+   },
+   {
+    "sample_id": "IR-006",
+    "species": "setosa",
+    "sepal_length_cm": 5.4,
+    "sepal_width_cm": 3.9,
+    "petal_length_cm": 1.7,
+    "petal_width_cm": 0.4
+   }
+  ]
+ }
+}
