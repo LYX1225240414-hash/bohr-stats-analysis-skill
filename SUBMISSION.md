@@ -29,6 +29,8 @@ python3 /skills/weekly-skill/scripts/stats_pipeline.py --input /input/case.json 
 
 **它把不确定性写进产物**：每个比较都带效应量（Hedges g 含小样本校正 + 95% CI）和区间；描述统计带均值的 t 区间；相关带 Fisher-z 区间；组间比较的原始 p 值再用 **Holm** 在整轮所有检验与相关上统一校正。
 
+**它对自己的方法选择再做一次核对**：每一个比较都会用另一族方法（秩检验 ↔ 参数检验）重算一遍，结论一致记 `stable`，不一致记 `flips` 并写进 `result.json.sensitivity.flips` 与 `uncertainty`，报告里改写为"脆弱"，不保留显著性说法。这样"换一个检验就换一个结论"的问题在产物里是可见字段，而不是藏在作者的选择里。
+
 **它的措辞是有规则的**：p 值只按 `P(如此极端的数据 | 原假设)` 解释，"证明/证实"不出现在任何输出里；不显著写成"没有证据表明有差异"，而不是"两者相同"；当区间跨 0 而检验显著时，主动标注结论脆弱；组间总体检验明确写"不指明哪两组不同，且未做事后两两比较"。
 
 ## 好效果
@@ -45,6 +47,9 @@ python3 /skills/weekly-skill/scripts/stats_pipeline.py --input /input/case.json 
 | 多重比较不校正 | Holm 覆盖整轮检验与相关 | `p_holm`、`multiple_comparison` |
 | p=0.026 直接写成"有关联" | Holm 后 0.053，改写为"无证据" | 报告相关表 `p (Holm)` 列 |
 | 报告数字与结果文件不一致 | 生成后回读逐行比对 | `result.json.reconciliation` |
+| 换一种检验就换一个结论却不说 | 每个比较用另一族方法复算，一致记 stable、不一致记 flips 并把结论改为脆弱 | `result.json.sensitivity`、报告 `### Method sensitivity` 表 |
+
+方法敏感性的实证：一份 20 行、两组各 10 个观测的数据里只有一个极端值（20.0），Mann-Whitney 给 `p=0.0028`，Welch t 给 `p=0.5611`——同一份数据，一个说"分布不同"，一个说"没有证据"。本 Skill 把这一对数字同时写进报告与 `result.json`，判定为 `flips`，解释文本改成"结论不稳定、按脆弱报告"；而在 iris 示例的四个比较上两族方法全部一致（`comparisons_checked=4`、`decision_flips=0`），可见它不是把所有结果都标脆弱。
 
 示例里那组对照最能说明差别：`sepal_width_cm` 与 `petal_width_cm` 的原始 `p=0.0263`，Holm 校正后 `p=0.0526`——同一份数据，一个会被写成"显著负相关"，另一个只能说"没有证据"。这正是本题反复强调的那类错误。
 
