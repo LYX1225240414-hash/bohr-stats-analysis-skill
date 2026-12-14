@@ -35,6 +35,11 @@ Flags: `--group <column>` to force the grouping factor when several candidate
 categorical columns exist. Exit codes: `0` ok, `2` no input found. A partial run
 still writes `result.json` with the reason.
 
+Paths the harness uses: the Skill is installed at `/skills/weekly-skill`; the case
+arrives as `/input/case.json` (its `task.md` states the question); scratch work
+belongs in `/app/work`; every deliverable is written under `/app/output`, where
+`result.json` is the machine-readable one the evaluator reads.
+
 Runtime is fractions of a second; there is no clock, no random seed and no
 network access, so repeated runs are byte-identical.
 
