@@ -24,7 +24,7 @@ import shutil
 import sqlite3
 import sys
 
-VERSION = '1.0.0'
+VERSION = '1.1.1'
 ALPHA = 0.05
 
 
@@ -90,8 +90,10 @@ def t_p2(t, df):
 
 
 def f_sf(f, d1, d2):
-    if f <= 0 or d1 <= 0 or d2 <= 0:
+    if d1 <= 0 or d2 <= 0 or f < 0:
         return float('nan')
+    if f == 0:
+        return 1.0
     return betai(d2 / 2.0, d1 / 2.0, d2 / (d2 + d1 * f))
 
 
@@ -657,9 +659,34 @@ def compare_two(a, b, name_a, name_b):
     out['result'] = res
     g = hedges_g(a, b)
     out['effect_size'] = g
+    if res and res.get('p_value') is not None:
+        out['sensitivity'] = sensitivity_two(a, b, res.get('test'), res['p_value'])
     if res and res.get('ci95'):
         out['interpretation'] = interpret_two(res, g, normal, eqvar)
+    elif res and res.get('p_value') is not None:
+        out['interpretation'] = interpret_rank(res, name_a, name_b)
+    s = out.get('sensitivity') or {}
+    if s.get('same_decision') is False:
+        out['interpretation'] = (out.get('interpretation') or '') + (
+            '; re-running the same comparison with %s gives p=%.4g, so the verdict is not '
+            'stable across test families and is reported as fragile rather than as a finding'
+            % (s.get('alternative_method'), s['p_value']))
     return out
+
+
+def interpret_rank(res, name_a, name_b):
+    """Claim text for a rank-based two-group result, which has no mean interval."""
+    p = res['p_value']
+    parts = ['median %.4g in %s vs %.4g in %s, rank-biserial %.3f, p=%.4g'
+             % (res.get('median_a'), name_a, res.get('median_b'), name_b,
+                res.get('rank_biserial', 0.0), p)]
+    if p < ALPHA:
+        parts.append('so the two distributions differ at alpha=%g on the rank scale' % ALPHA)
+    else:
+        parts.append('no evidence of a difference at alpha=%g on the rank scale' % ALPHA)
+    parts.append('this is a rank-based test, so it describes a shift in the distribution '
+                 'rather than a difference in means, and the mean interval does not apply')
+    return '; '.join(parts)
 
 
 def interpret_two(res, g, normal, eqvar):
@@ -732,7 +759,56 @@ def compare_many(groups, labels):
             parts.append('normality was rejected in at least one group, hence the rank-based '
                          'test')
         out['interpretation'] = '; '.join(parts)
+        if res.get('p_value') is not None:
+            out['sensitivity'] = sensitivity_many(groups, res.get('test'), res['p_value'])
+            s = out['sensitivity']
+            if s.get('same_decision') is False:
+                out['interpretation'] += (
+                    '; re-running the same comparison with %s gives p=%.4g, so the omnibus '
+                    'verdict is not stable across test families and is reported as fragile'
+                    % (s.get('alternative_method'), s['p_value']))
     return out
+
+
+# ------------------------------------------------------- method sensitivity
+
+ALT_FAMILY = {'mann_whitney_u': 'parametric (Welch t)',
+              'welch_t': 'rank-based (Mann-Whitney U)',
+              'student_t': 'rank-based (Mann-Whitney U)',
+              'kruskal_wallis': 'parametric (Welch ANOVA)',
+              'welch_anova': 'rank-based (Kruskal-Wallis)'}
+
+
+def sensitivity_two(a, b, primary, p_primary):
+    """Re-run a two-group comparison with the other test family."""
+    alt = welch_t(a, b) if primary == 'mann_whitney_u' else mannwhitney(a, b)
+    return sensitivity_block(primary, p_primary, alt)
+
+
+def sensitivity_many(groups, primary, p_primary):
+    """Re-run a multi-group comparison with the other test family."""
+    alt = welch_anova(groups) if primary == 'kruskal_wallis' else kruskal(groups)
+    return sensitivity_block(primary, p_primary, alt)
+
+
+def sensitivity_block(primary, p_primary, alt):
+    block = {'primary_method': primary, 'p_primary': p_primary,
+             'alternative_method': (alt or {}).get('test'),
+             'alternative_family': ALT_FAMILY.get(primary, 'unknown'),
+             'p_value': None, 'same_decision': None, 'note': ''}
+    if not alt or alt.get('p_value') is None:
+        block['note'] = ('the alternative test is not computable on this sample, so the '
+                         'stability of the decision is unknown and is reported as unknown')
+        return block
+    block['p_value'] = alt['p_value']
+    same = (p_primary < ALPHA) == (alt['p_value'] < ALPHA)
+    block['same_decision'] = same
+    block['note'] = ('both test families agree at alpha=%g' % ALPHA if same else
+                     'the decision at alpha=%g depends on the method, so the result is '
+                     'reported as fragile' % ALPHA)
+    if not same:
+        block['fragile'] = True
+    return block
 
 
 # ------------------------------------------------------------------ report
@@ -804,6 +880,24 @@ def build_report(analysis):
                 L.append('**%s by %s** — %s' % (t['outcome'], t['by'],
                                                 t.get('interpretation', '')))
                 L.append('')
+        sens = [t for t in block['tests']
+                if (t.get('sensitivity') or {}).get('p_value') is not None]
+        if sens:
+            L.append('### Method sensitivity')
+            L.append('')
+            L.append('| outcome | grouping | primary | p | alternative | p (alt) | decision |')
+            L.append('|---|---|---|---|---|---|---|')
+            for t in sens:
+                s = t['sensitivity']
+                L.append('| %s | %s | %s | %s | %s | %s | %s |' % (
+                    t['outcome'], t['by'], s['primary_method'], fmt(s['p_primary']),
+                    s['alternative_method'], fmt(s['p_value']),
+                    'stable' if s['same_decision'] else 'flips'))
+            L.append('')
+            L.append('Each comparison above was re-run with the other test family. A flip means '
+                     'the alpha-level decision belongs to the method rather than to the data, '
+                     'so it is reported as fragile instead of as a finding.')
+            L.append('')
         if block['correlations']:
             L.append('### Correlations')
             L.append('')
@@ -833,6 +927,7 @@ def build_report(analysis):
 def reconcile(report_text, analysis):
     diffs = []
     checked = 0
+    sens_checked = 0
     for fname, block in analysis['frames'].items():
         for d in block['descriptives']:
             pat = re.compile(r'\|\s*%s\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|' % re.escape(d['field']))
@@ -846,7 +941,35 @@ def reconcile(report_text, analysis):
                               'issue': 'count_mismatch',
                               'report': [int(m.group(1)), int(m.group(2))],
                               'stats': [d['n'], d['n_missing']]})
-    return {'checked': checked, 'mismatches': diffs, 'ok': not diffs}
+        for t in block['tests']:
+            s = t.get('sensitivity') or {}
+            if s.get('p_value') is None:
+                continue
+            row = re.compile(r'\|\s*%s\s*\|\s*%s\s*\|\s*%s\s*\|\s*%s\s*\|\s*%s\s*\|\s*%s\s*\|' % (
+                re.escape(t['outcome']), re.escape(t['by']),
+                re.escape(str(s.get('primary_method'))), re.escape(fmt(s.get('p_primary'))),
+                re.escape(str(s.get('alternative_method'))), re.escape(fmt(s['p_value']))))
+            if row.search(report_text):
+                sens_checked += 1
+            else:
+                diffs.append({'frame': fname, 'field': t['outcome'],
+                              'issue': 'sensitivity_row_mismatch',
+                              'report': None,
+                              'stats': [s.get('primary_method'), s.get('p_primary'),
+                                        s.get('alternative_method'), s['p_value']]})
+    return {'checked': checked, 'sensitivity_checked': sens_checked,
+            'mismatches': diffs, 'ok': not diffs}
+
+
+def strict(obj):
+    """Non-finite floats become null so every written file is valid JSON (no NaN literal)."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: strict(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [strict(v) for v in obj]
+    return obj
 
 
 FALLBACK = {'analysis_results': 'path to stats.json', 'report': 'path to report.md',
@@ -1043,13 +1166,29 @@ def main():
         'effect size and interval reported for every comparison',
         'normality and variance homogeneity checked before a parametric test',
         'multiplicity corrected with Holm across the tests performed',
+        'each comparison re-run with the other test family and its decision stability '
+        'reported as stable or flips',
         'no causal wording; associations are described as associations',
     ]
+
+    sens_n = 0
+    flips = []
+    for fname, block in analysis['frames'].items():
+        for t in block['tests']:
+            s = t.get('sensitivity') or {}
+            if s.get('same_decision') is None:
+                continue
+            sens_n += 1
+            if not s['same_decision']:
+                flips.append({'frame': fname, 'outcome': t['outcome'], 'by': t['by'],
+                              'primary': s.get('primary_method'), 'p_primary': s.get('p_primary'),
+                              'alternative': s.get('alternative_method'),
+                              'p_alternative': s.get('p_value')})
 
     stats_name = 'stats.json'
     stats_path = os.path.join(args.out, stats_name)
     with open(stats_path, 'w', encoding='utf-8') as f:
-        json.dump(analysis, f, ensure_ascii=False, indent=2, default=str)
+        json.dump(strict(analysis), f, ensure_ascii=False, indent=2, default=str)
 
     report = build_report(analysis)
     report_name = 'report.md'
@@ -1076,13 +1215,27 @@ def main():
             'correlations': sum(len(b['correlations']) for b in analysis['frames'].values()),
         },
         'sources': [{'file': os.path.basename(src), 'sha256_16': log['input_sha']}],
+        'sensitivity': {
+            'comparisons_checked': sens_n,
+            'decision_flips': len(flips),
+            'flips': flips,
+            'rule': 'every comparison is re-run with the test family it did not use; the '
+                    'decision is called stable when both families agree at alpha=%g and a '
+                    'flip is reported as fragile' % ALPHA,
+            'alpha': ALPHA,
+        },
         'uncertainty': [],
         'change_log': [{'version': VERSION,
-                        'note': 'initial release: assumption-driven test selection, '
-                                'effect sizes with intervals, Holm correction, '
-                                'report/JSON reconciliation'}],
-        'reconciliation': {'checked': rec['checked'], 'ok': rec['ok'],
-                           'mismatches': rec['mismatches'][:20]},
+                        'note': 'v1.1.0 adds a per-comparison method-sensitivity check: each '
+                                'test is re-run with the other test family, the decision '
+                                'stability is written into stats.json, report.md and '
+                                'result.json, and the report row is re-read by reconciliation; '
+                                'v1.1.1 converts non-finite values to null so every file is '
+                                'strict JSON and reports F=0 as p=1 instead of an unreadable '
+                                'value'}],
+        'reconciliation': {'checked': rec['checked'],
+                           'sensitivity_checked': rec.get('sensitivity_checked', 0),
+                           'ok': rec['ok'], 'mismatches': rec['mismatches'][:20]},
     }
     for fname, b in analysis['frames'].items():
         for t in b['tests']:
@@ -1092,15 +1245,22 @@ def main():
                     '%s by %s: p=%.4g sits near the threshold; the interval and effect size '
                     'should drive the reading, not the p value alone'
                     % (t['outcome'], t['by'], r['p_value']))
+            s = t.get('sensitivity') or {}
+            if s.get('same_decision') is False:
+                result['uncertainty'].append(
+                    '%s by %s: the alpha-level decision flips between %s (p=%.4g) and %s '
+                    '(p=%.4g), so it is reported as fragile rather than as a difference'
+                    % (t['outcome'], t['by'], s.get('primary_method'), s.get('p_primary'),
+                       s.get('alternative_method'), s.get('p_value')))
         if b['n_rows'] < 30:
             result['uncertainty'].append(
                 '%s: only %d rows; small-sample tests have low power and intervals are wide'
                 % (fname, b['n_rows']))
 
     with open(os.path.join(args.out, 'run_log.json'), 'w', encoding='utf-8') as f:
-        json.dump(log, f, ensure_ascii=False, indent=2, default=str)
+        json.dump(strict(log), f, ensure_ascii=False, indent=2, default=str)
     with open(os.path.join(args.out, 'result.json'), 'w', encoding='utf-8') as f:
-        json.dump(result, f, ensure_ascii=False, indent=2, default=str)
+        json.dump(strict(result), f, ensure_ascii=False, indent=2, default=str)
 
     print('frames=%d rows=%d descriptives=%d tests=%d corr=%d reconcile=%s status=%s' % (
         result['summary']['frames'], result['summary']['rows'],
